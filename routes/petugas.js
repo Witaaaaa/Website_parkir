@@ -428,7 +428,7 @@ router.post('/payment/callback', async (req, res) => {
     const { order_id, status_code, gross_amount, signature_key, transaction_status, fraud_status } = req.body;
 
     // Verifikasi signature dari Midtrans untuk memastikan request asli
-    const serverKey = 'Mid-server-N8IgpMX0XTtbC6bPVGw7hzgH';
+    const serverKey = process.env.MIDTRANS_SERVER_KEY;
     const expected  = crypto.createHash('sha512')
       .update(`${order_id}${status_code}${gross_amount}${serverKey}`)
       .digest('hex');
