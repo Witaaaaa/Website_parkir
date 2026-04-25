@@ -1,0 +1,155 @@
+================================================================
+  DOKUMENTASI SISTEM PARKIR UKK
+  Sistem Manajemen Parkir Berbasis Web
+================================================================
+
+TEKNOLOGI
+---------
+- Backend    : Node.js + Express.js
+- Database   : MySQL
+- Template   : EJS
+- Auth       : express-session + bcrypt
+- Pembayaran : Midtrans Snap (sandbox)
+- UI/UX      : Bootstrap 5 + SweetAlert2
+
+================================================================
+PERAN & FUNGSI PENGGUNA
+================================================================
+
+1. ADMIN
+   Mengelola seluruh data master sistem:
+   - Kelola user (tambah, edit, hapus, aktif/nonaktif)
+   - Kelola kendaraan terdaftar
+   - Kelola tarif parkir (nama tarif + kategori)
+   - Kelola area parkir (kapasitas)
+   - Lihat log aktivitas semua user
+
+2. PETUGAS
+   Menangani operasional parkir harian:
+   - Catat kendaraan masuk (auto-register jika belum terdaftar)
+   - Proses kendaraan keluar + pembayaran (tunai/non-tunai)
+   - Cetak struk parkir
+   - Terikat ke satu area parkir tertentu
+
+3. OWNER
+   Memantau performa bisnis:
+   - Lihat laporan pendapatan
+   - Filter berdasarkan tanggal, area, jenis kendaraan
+   - Lihat statistik transaksi
+
+================================================================
+ALUR SISTEM
+================================================================
+
+LOGIN
+-----
+1. User masuk dengan username & password
+2. Sistem validasi kredensial (bcrypt)
+3. Redirect sesuai role:
+   - Admin   → Halaman Manajemen User
+   - Petugas → Halaman Kendaraan Masuk
+   - Owner   → Halaman Laporan
+
+KENDARAAN MASUK (Petugas)
+--------------------------
+1. Input plat nomor → sistem cek apakah sudah terdaftar
+2. Jika terdaftar: data otomatis terisi (jenis, warna, pemilik)
+3. Jika belum: input manual → sistem auto-register
+4. Pilih area parkir (hanya area yang masih ada slot kosong)
+5. Sistem validasi: area penuh? kendaraan sudah masuk?
+6. Simpan transaksi → slot area bertambah
+
+KENDARAAN KELUAR (Petugas)
+---------------------------
+1. Input plat nomor → sistem cari transaksi aktif
+2. Tampilkan detail: waktu masuk, durasi, biaya
+3. Pilih metode pembayaran:
+   
+   TUNAI:
+   - Input uang diterima
+   - Sistem hitung kembalian
+   - Cetak struk
+   
+   NON-TUNAI (Midtrans):
+   - Sistem generate payment token
+   - Popup pembayaran Midtrans
+   - Setelah bayar → cetak struk
+
+4. Transaksi selesai → slot area berkurang
+
+MANAJEMEN TARIF (Admin)
+------------------------
+- Tarif memiliki 2 komponen:
+  1. Nama Tarif: Display name (Bus, Truk, Motor Besar, dll)
+  2. Kategori: motor/mobil/lainnya (untuk logika sistem)
+- Validasi: nama tarif tidak boleh duplikat
+- Cek sebelum hapus: tarif sedang digunakan?
+
+MANAJEMEN AREA (Admin)
+-----------------------
+- Setiap area punya kapasitas maksimal
+- Kolom "terisi" otomatis update saat transaksi
+- Validasi: kapasitas minimal 1
+- Alert konfirmasi untuk tambah/edit/hapus
+
+LAPORAN (Owner)
+---------------
+- Filter: hari ini, minggu ini, bulan ini, atau custom
+- Filter tambahan: area, jenis kendaraan
+- Tampilkan: total pendapatan, jumlah transaksi, rata-rata
+
+================================================================
+DATABASE
+================================================================
+
+tb_user
+- Menyimpan data pengguna sistem
+- Password di-hash dengan bcrypt
+- Petugas terikat ke id_area
+
+tb_area_parkir
+- Menyimpan data area parkir
+- Kolom "terisi" update otomatis
+
+tb_tarif
+- nama_tarif: Display name (bebas)
+- jenis_kendaraan: ENUM (motor/mobil/lainnya)
+- tarif_per_jam: Nominal tarif
+
+tb_kendaraan
+- Menyimpan kendaraan terdaftar
+- plat_nomor: UNIQUE
+- Auto-register saat transaksi masuk
+
+tb_transaksi
+- Menyimpan riwayat parkir
+- status: masuk/keluar
+- Relasi ke kendaraan, tarif, area, user
+
+tb_log_aktivitas
+- Audit trail semua aktivitas penting
+- Mencatat siapa, kapan, dan apa yang dilakukan
+
+================================================================
+FITUR KEAMANAN
+================================================================
+
+- Password di-hash dengan bcrypt (salt rounds: 10)
+- Session-based authentication
+- Role-based access control (middleware)
+- Validasi input di server & client
+- Cek duplikat sebelum insert (username, plat, nama tarif)
+- Admin tidak bisa hapus akun sendiri
+- Midtrans callback diverifikasi dengan signature SHA512
+- Slot area tidak bisa negatif (GREATEST)
+- Alert konfirmasi untuk operasi penting
+
+================================================================
+AKUN DEFAULT
+================================================================
+
+Username : admin    | Password: admin123    | Role: Admin
+Username : petugas  | Password: petugas123  | Role: Petugas
+Username : owner    | Password: owner123    | Role: Owner
+
+================================================================

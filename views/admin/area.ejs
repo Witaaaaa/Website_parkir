@@ -1,0 +1,229 @@
+<%- include('../partials/header', { user, activePage: 'area' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-map-fill me-2" style="color:#f3b61f;"></i>Manajemen Area Parkir</h4>
+  <button class="btn text-dark fw-semibold" style="background-color:#f3b61f;" data-bs-toggle="modal" data-bs-target="#modalTambahArea">
+    <i class="bi bi-plus-lg me-1"></i>Tambah Area
+  </button>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background-color:#1a1a1a; color:#f3b61f;">
+        <tr>
+          <th class="ps-3" style="width:50px;">No</th>
+          <th>Nama Area</th>
+          <th>Kapasitas</th>
+          <th>Terisi</th>
+          <th class="text-center" style="width:140px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (data && data.length > 0) { %>
+          <% data.forEach((a, i) => { %>
+            <tr>
+              <td class="ps-3"><%= i + 1 %></td>
+              <td><i class="bi bi-geo-alt-fill me-1 text-secondary"></i><%= a.nama_area %></td>
+              <td>
+                <span class="badge rounded-pill" style="background-color:#f3b61f; color:#1a1a1a; font-size:0.85rem;">
+                  <%= a.kapasitas %> slot
+                </span>
+              </td>
+              <td>
+                <span class="badge rounded-pill <%= a.terisi >= a.kapasitas ? 'bg-danger' : 'bg-success' %>" style="font-size:0.85rem;">
+                  <%= a.terisi %> / <%= a.kapasitas %>
+                </span>
+              </td>
+              <td class="text-center">
+                <button class="btn btn-sm btn-outline-warning me-1 btn-edit-area"
+                  data-bs-toggle="modal" data-bs-target="#modalEditArea"
+                  data-id="<%= a.id_area %>"
+                  data-nama="<%= a.nama_area %>"
+                  data-kapasitas="<%= a.kapasitas %>">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+                <form action="/admin/area/<%= a.id_area %>/delete" method="POST" class="d-inline">
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-hapus">
+                    <i class="bi bi-trash-fill"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">Belum ada data area parkir.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Tambah Area -->
+<div class="modal fade" id="modalTambahArea" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-circle-fill me-2"></i>Tambah Area Parkir</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="/admin/area" method="POST" id="formTambahArea">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nama Area</label>
+            <input type="text" name="nama_area" class="form-control" placeholder="Contoh: Area A, Lantai 1" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Kapasitas</label>
+            <input type="number" name="kapasitas" class="form-control" min="1" placeholder="Jumlah slot parkir" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Area -->
+<div class="modal fade" id="modalEditArea" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square me-2"></i>Edit Area Parkir</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditArea" action="" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nama Area</label>
+            <input type="text" name="nama_area" id="editNamaArea" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Kapasitas</label>
+            <input type="number" name="kapasitas" id="editKapasitas" class="form-control" min="1" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Populate modal edit
+  document.querySelectorAll('.btn-edit-area').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const id = this.dataset.id;
+      document.getElementById('editNamaArea').value = this.dataset.nama;
+      document.getElementById('editKapasitas').value = this.dataset.kapasitas;
+      document.getElementById('formEditArea').action = '/admin/area/' + id + '/edit';
+    });
+  });
+
+  // Konfirmasi tambah area
+  document.getElementById('formTambahArea').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const namaArea = this.querySelector('[name="nama_area"]').value;
+    const kapasitas = this.querySelector('[name="kapasitas"]').value;
+    
+    Swal.fire({
+      title: 'Konfirmasi Tambah Area',
+      html: `Apakah Anda yakin ingin menambahkan area parkir:<br><strong>${namaArea}</strong> dengan kapasitas <strong>${kapasitas} slot</strong>?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#f3b61f',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Ya, tambahkan!',
+      cancelButtonText: 'Batal'
+    }).then(result => {
+      if (result.isConfirmed) {
+        this.submit();
+      }
+    });
+  });
+
+  // Konfirmasi edit area
+  document.getElementById('formEditArea').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const namaArea = document.getElementById('editNamaArea').value;
+    const kapasitas = document.getElementById('editKapasitas').value;
+    
+    Swal.fire({
+      title: 'Konfirmasi Edit Area',
+      html: `Apakah Anda yakin ingin mengubah data area menjadi:<br><strong>${namaArea}</strong> dengan kapasitas <strong>${kapasitas} slot</strong>?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#f3b61f',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Ya, update!',
+      cancelButtonText: 'Batal'
+    }).then(result => {
+      if (result.isConfirmed) {
+        this.submit();
+      }
+    });
+  });
+
+  // Konfirmasi hapus
+  document.querySelectorAll('.btn-hapus').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const form = this.closest('form');
+      const row = this.closest('tr');
+      const namaArea = row.querySelector('td:nth-child(2)').textContent.trim();
+      
+      Swal.fire({
+        title: 'Yakin Hapus Area?',
+        html: `Area parkir <strong>${namaArea}</strong> akan dihapus permanen!<br><small class="text-muted">Data transaksi terkait area ini mungkin terpengaruh.</small>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+      }).then(result => {
+        if (result.isConfirmed) {
+          // Tampilkan loading
+          Swal.fire({
+            title: 'Menghapus...',
+            text: 'Mohon tunggu',
+            allowOutsideClick: false,
+            didOpen: () => {
+              Swal.showLoading();
+            }
+          });
+          form.submit();
+        }
+      });
+    });
+  });
+
+  // Alert dari query params
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success')) {
+    Swal.fire({ 
+      icon: 'success', 
+      title: 'Berhasil!', 
+      text: 'Operasi berhasil dilakukan.', 
+      confirmButtonColor: '#f3b61f',
+      timer: 2000,
+      showConfirmButton: false
+    });
+  } else if (params.get('error')) {
+    Swal.fire({ 
+      icon: 'error', 
+      title: 'Gagal!', 
+      text: decodeURIComponent(params.get('error')), 
+      confirmButtonColor: '#f3b61f' 
+    });
+  }
+</script>
+
+<%- include('../partials/footer') %>

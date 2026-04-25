@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struk Parkir - <%= transaksi.plat_nomor %></title>
+  <style>
+    body { width: 80mm; font-family: monospace; font-size: 10pt; margin: 0 auto; padding: 8px; background: #fff; }
+    .center { text-align: center; }
+    .divider { border-top: 1px dashed #000; margin: 6px 0; }
+    .row { display: flex; justify-content: space-between; margin: 2px 0; }
+    .label { color: #555; }
+    .btn-area { margin-top: 12px; display: flex; gap: 8px; justify-content: center; }
+    .btn-print, .btn-back { padding: 6px 16px; font-size: 10pt; cursor: pointer; border: 1px solid #333; border-radius: 4px; font-weight: bold; }
+    .btn-print { background: #f3b61f; }
+    .btn-back { background: #eee; }
+    @media print {
+      .btn-area { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="struk-content">
+  <div class="center">
+    <strong style="font-size:13pt;">PARKIR WITA</strong><br>
+    <span>Jl. Pendidikan No. 1</span><br>
+    <span>Telp: (021) 000-0000</span>
+  </div>
+  <div class="divider"></div>
+
+  <div class="row"><span class="label">No. Plat</span><span><strong><%= transaksi.plat_nomor %></strong></span></div>
+  <div class="row"><span class="label">Jenis</span><span><%= transaksi.jenis_kendaraan %></span></div>
+  <div class="row"><span class="label">Area</span><span><%= transaksi.nama_area %></span></div>
+  <div class="divider"></div>
+
+  <%
+    const masuk     = new Date(transaksi.waktu_masuk);
+    const keluar    = transaksi.waktu_keluar ? new Date(transaksi.waktu_keluar) : new Date();
+    const durasi_jam = transaksi.durasi_jam || 1;
+    const biaya     = parseFloat(transaksi.biaya_total) || 0;
+    const biayaStr  = biaya === 0 ? 'GRATIS' : 'Rp ' + biaya.toLocaleString('id-ID');
+  %>
+  <div class="row"><span class="label">Masuk</span><span><%= masuk.toLocaleString('id-ID') %></span></div>
+  <div class="row"><span class="label">Keluar</span><span><%= keluar.toLocaleString('id-ID') %></span></div>
+  <div class="row"><span class="label">Durasi</span><span><%= durasi_jam %> jam</span></div>
+  <div class="divider"></div>
+
+  <div class="row"><span class="label">Total Biaya</span><span><strong><%= biayaStr %></strong></span></div>
+  <% if (transaksi.uang_diterima && transaksi.uang_diterima > 0) { %>
+  <div class="row"><span class="label">Uang Diterima</span><span>Rp <%= parseInt(transaksi.uang_diterima).toLocaleString('id-ID') %></span></div>
+  <div class="row"><span class="label">Kembalian</span><span><strong>Rp <%= (parseInt(transaksi.uang_diterima) - biaya).toLocaleString('id-ID') %></strong></span></div>
+  <% } %>
+  <div class="divider"></div>
+
+  <div class="center">
+    <span>Terima kasih telah menggunakan</span><br>
+    <span>layanan Parkir Wita</span><br>
+    <span style="font-size:8pt;color:#888;">Simpan struk ini sebagai bukti</span>
+  </div>
+</div>
+
+<div class="btn-area">
+  <button class="btn-print" onclick="window.print()">🖨 Cetak</button>
+  <button class="btn-back" onclick="window.location='/petugas/keluar'">← Kembali</button>
+</div>
+
+<script>window.onload = () => window.print();</script>
+</body>
+</html>

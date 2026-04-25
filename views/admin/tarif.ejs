@@ -1,0 +1,190 @@
+<%- include('../partials/header', { user, activePage: 'tarif' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-tags-fill me-2" style="color:#f3b61f;"></i>Manajemen Tarif</h4>
+  <button class="btn text-dark fw-semibold" style="background-color:#f3b61f;" data-bs-toggle="modal" data-bs-target="#modalTambahTarif">
+    <i class="bi bi-plus-lg me-1"></i>Tambah Tarif
+  </button>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background-color:#1a1a1a; color:#f3b61f;">
+        <tr>
+          <th class="ps-3" style="width:50px;">No</th>
+          <th>Kategori</th>
+          <th>Tarif / Jam</th>
+          <th class="text-center" style="width:140px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (data && data.length > 0) { %>
+          <% data.forEach((t, i) => { %>
+            <tr>
+              <td class="ps-3"><%= i + 1 %></td>
+              <td>
+                <span class="badge <%= t.jenis_kendaraan === 'motor' ? 'bg-info' : t.jenis_kendaraan === 'mobil' ? 'bg-primary' : 'bg-secondary' %>">
+                  <i class="bi bi-car-front-fill me-1"></i><%= t.jenis_kendaraan %>
+                </span>
+              </td>
+              <td class="fw-semibold" style="color:#1a1a1a;">
+                Rp <%= Number(t.tarif_per_jam).toLocaleString('id-ID') %> / jam
+              </td>
+              <td class="text-center">
+                <button class="btn btn-sm btn-outline-warning me-1 btn-edit-tarif"
+                  data-bs-toggle="modal" data-bs-target="#modalEditTarif"
+                  data-id="<%= t.id_tarif %>"
+                  data-jenis="<%= t.jenis_kendaraan %>"
+                  data-nominal="<%= t.tarif_per_jam %>">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+                <form action="/admin/tarif/<%= t.id_tarif %>/delete" method="POST" class="d-inline">
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-hapus">
+                    <i class="bi bi-trash-fill"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">Belum ada data tarif.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Tambah Tarif -->
+<div class="modal fade" id="modalTambahTarif" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-circle-fill me-2"></i>Tambah Tarif</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="/admin/tarif" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Kategori Kendaraan</label>
+            <select name="jenis_kendaraan" class="form-select" required>
+              <option value="">-- Pilih Kategori --</option>
+              <option value="motor">Motor (Roda 2)</option>
+              <option value="mobil">Mobil (Roda 4+)</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tarif per Jam (Rp)</label>
+            <input type="number" name="tarif_per_jam" class="form-control" min="0" placeholder="Contoh: 2000" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit Tarif -->
+<div class="modal fade" id="modalEditTarif" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square me-2"></i>Edit Tarif</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditTarif" action="" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Kategori Kendaraan</label>
+            <select name="jenis_kendaraan" id="editJenis" class="form-select" required>
+              <option value="motor">Motor (Roda 2)</option>
+              <option value="mobil">Mobil (Roda 4+)</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tarif per Jam (Rp)</label>
+            <input type="number" name="tarif_per_jam" id="editNominal" class="form-control" min="0" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Populate modal edit
+  document.querySelectorAll('.btn-edit-tarif').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const id = this.dataset.id;
+      document.getElementById('editJenis').value = this.dataset.jenis;
+      document.getElementById('editNominal').value = this.dataset.nominal;
+      document.getElementById('formEditTarif').action = '/admin/tarif/' + id + '/edit';
+    });
+  });
+
+  // Konfirmasi hapus
+  document.querySelectorAll('.btn-hapus').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const form = this.closest('form');
+      Swal.fire({
+        title: 'Yakin?',
+        text: 'Tarif ini akan dihapus permanen!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#f3b61f',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+      }).then(result => {
+        if (result.isConfirmed) {
+          // Tampilkan loading
+          Swal.fire({
+            title: 'Menghapus...',
+            text: 'Mohon tunggu',
+            allowOutsideClick: false,
+            didOpen: () => {
+              Swal.showLoading();
+            }
+          });
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('../partials/footer') %>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success')) {
+    Swal.fire({ 
+      icon: 'success', 
+      title: 'Berhasil', 
+      text: 'Data berhasil disimpan.', 
+      confirmButtonColor: '#f3b61f',
+      timer: 2000,
+      showConfirmButton: false
+    });
+  } else if (params.get('error')) {
+    Swal.fire({ 
+      icon: 'error', 
+      title: 'Gagal', 
+      text: decodeURIComponent(params.get('error')), 
+      confirmButtonColor: '#f3b61f' 
+    });
+  }
+</script>
+
+<%- include('../partials/footer') %>

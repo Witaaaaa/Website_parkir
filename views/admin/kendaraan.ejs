@@ -1,0 +1,296 @@
+<%- include('../partials/header', { user, activePage: 'kendaraan' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-car-front-fill me-2" style="color:#f3b61f;"></i>Kendaraan Terdaftar</h4>
+  <button class="btn text-dark fw-semibold" style="background-color:#f3b61f;"
+    data-bs-toggle="modal" data-bs-target="#modalTambah">
+    <i class="bi bi-plus-lg me-1"></i>Tambah Kendaraan
+  </button>
+</div>
+
+<!-- Filter -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-3">
+    <form method="GET" action="/admin/kendaraan" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-semibold mb-1" style="font-size:0.9rem;">Jenis Kendaraan</label>
+        <select name="jenis_kendaraan" class="form-select form-select-sm">
+          <option value="">Semua Jenis</option>
+          <option value="motor" <%= filter_jenis === 'motor' ? 'selected' : '' %>>Motor</option>
+          <option value="mobil" <%= filter_jenis === 'mobil' ? 'selected' : '' %>>Mobil</option>
+          <option value="lainnya" <%= filter_jenis === 'lainnya' ? 'selected' : '' %>>Lainnya</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-sm fw-semibold text-dark flex-grow-1" style="background-color:#f3b61f;">
+          <i class="bi bi-funnel-fill me-1"></i>Filter
+        </button>
+        <a href="/admin/kendaraan" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-x-circle"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background-color:#1a1a1a; color:#f3b61f;">
+        <tr>
+          <th class="ps-3" style="width:50px;">No</th>
+          <th>Plat Nomor</th>
+          <th>Jenis</th>
+          <th>Warna</th>
+          <th>Pemilik</th>
+          <th>Didaftarkan Oleh</th>
+          <th class="text-center" style="width:120px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (data && data.length > 0) { %>
+          <% data.forEach((k, i) => { %>
+            <tr>
+              <td class="ps-3"><%= i + 1 %></td>
+              <td><strong><%= k.plat_nomor %></strong></td>
+              <td><span class="badge bg-secondary"><%= k.jenis_kendaraan %></span></td>
+              <td><%= k.warna || '—' %></td>
+              <td><%= k.pemilik || '—' %></td>
+              <td>
+                <% if (k.didaftarkan_oleh) { %>
+                  <span class="text-muted" style="font-size:0.85rem;">
+                    <i class="bi bi-person-fill me-1"></i><%= k.didaftarkan_oleh %>
+                  </span>
+                <% } else { %>
+                  <span class="text-muted">—</span>
+                <% } %>
+              </td>
+              <td class="text-center">
+                <button class="btn btn-sm btn-outline-warning me-1 btn-edit"
+                  data-bs-toggle="modal" data-bs-target="#modalEdit"
+                  data-id="<%= k.id_kendaraan %>"
+                  data-plat="<%= k.plat_nomor %>"
+                  data-jenis="<%= k.jenis_kendaraan %>"
+                  data-warna="<%= k.warna || '' %>"
+                  data-pemilik="<%= k.pemilik || '' %>"
+                  data-user="<%= k.id_user || '' %>">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+                <form action="/admin/kendaraan/<%= k.id_kendaraan %>/delete" method="POST" class="d-inline">
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-hapus">
+                    <i class="bi bi-trash-fill"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">Belum ada kendaraan terdaftar.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Tambah -->
+<div class="modal fade" id="modalTambah" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-plus-circle-fill me-2"></i>Tambah Kendaraan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="/admin/kendaraan" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Plat Nomor <span class="text-danger">*</span></label>
+            <input type="text" name="plat_nomor" class="form-control text-uppercase"
+              placeholder="Contoh: B1234ABC" required
+              minlength="3" maxlength="15"
+              oninput="this.value=this.value.toUpperCase(); validasiPlatNomorModal(this, 'tambah')">
+            <small class="form-text text-muted">Tanpa spasi (min 3, maks 15 karakter). Contoh: B1234ABC</small>
+            <div id="alert-plat-tambah" class="alert alert-danger d-none mt-2 py-2 px-3" style="font-size:0.85rem;">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>
+              <span id="alert-plat-tambah-text"></span>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Jenis Kendaraan <span class="text-danger">*</span></label>
+            <select name="jenis_kendaraan" class="form-select" required>
+              <option value="">-- Pilih --</option>
+              <option value="motor">Motor</option>
+              <option value="mobil">Mobil</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Warna</label>
+            <input type="text" name="warna" class="form-control" placeholder="Contoh: Hitam">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nama Pemilik</label>
+            <input type="text" name="pemilik" class="form-control" placeholder="Nama pemilik kendaraan">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit -->
+<div class="modal fade" id="modalEdit" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square me-2"></i>Edit Kendaraan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEdit" action="" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Plat Nomor <span class="text-danger">*</span></label>
+            <input type="text" name="plat_nomor" id="editPlat" class="form-control text-uppercase"
+              required minlength="3" maxlength="15"
+              oninput="this.value=this.value.toUpperCase(); validasiPlatNomorModal(this, 'edit')">
+            <small class="form-text text-muted">Tanpa spasi (min 3, maks 15 karakter). Contoh: B1234ABC</small>
+            <div id="alert-plat-edit" class="alert alert-danger d-none mt-2 py-2 px-3" style="font-size:0.85rem;">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>
+              <span id="alert-plat-edit-text"></span>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Jenis Kendaraan <span class="text-danger">*</span></label>
+            <select name="jenis_kendaraan" id="editJenis" class="form-select" required>
+              <option value="motor">Motor</option>
+              <option value="mobil">Mobil</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Warna</label>
+            <input type="text" name="warna" id="editWarna" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nama Pemilik</label>
+            <input type="text" name="pemilik" id="editPemilik" class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Validasi real-time untuk plat nomor
+  function validasiPlatNomorModal(input, mode) {
+    const plat = input.value.trim();
+    const alertBox = document.getElementById('alert-plat-' + mode);
+    const alertText = document.getElementById('alert-plat-' + mode + '-text');
+    const submitBtn = input.closest('form').querySelector('button[type="submit"]');
+    
+    // Hapus spasi untuk validasi panjang
+    const platNoSpace = plat.replace(/\s+/g, '');
+    
+    if (plat.length === 0) {
+      alertBox.classList.add('d-none');
+      input.classList.remove('is-invalid');
+      submitBtn.disabled = false;
+      return;
+    }
+    
+    // Cek jika ada spasi
+    if (plat.includes(' ')) {
+      alertText.textContent = 'Plat nomor tidak boleh mengandung spasi. Contoh: B1234ABC';
+      alertBox.classList.remove('d-none');
+      input.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Cek minimal karakter
+    if (platNoSpace.length > 0 && platNoSpace.length < 3) {
+      alertText.textContent = 'Plat nomor minimal 3 karakter';
+      alertBox.classList.remove('d-none');
+      input.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Cek maksimal karakter
+    if (platNoSpace.length > 15) {
+      alertText.textContent = 'Plat nomor maksimal 15 karakter';
+      alertBox.classList.remove('d-none');
+      input.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Valid
+    alertBox.classList.add('d-none');
+    input.classList.remove('is-invalid');
+    submitBtn.disabled = false;
+  }
+
+  // Populate modal edit
+  document.querySelectorAll('.btn-edit').forEach(btn => {
+    btn.addEventListener('click', function () {
+      document.getElementById('editPlat').value    = this.dataset.plat;
+      document.getElementById('editJenis').value   = this.dataset.jenis;
+      document.getElementById('editWarna').value   = this.dataset.warna;
+      document.getElementById('editPemilik').value = this.dataset.pemilik;
+      document.getElementById('editUser').value    = this.dataset.user;
+      document.getElementById('formEdit').action   = '/admin/kendaraan/' + this.dataset.id + '/edit';
+    });
+  });
+
+  // Konfirmasi hapus
+  document.querySelectorAll('.btn-hapus').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const form = this.closest('form');
+      Swal.fire({
+        title: 'Hapus Kendaraan?',
+        text: 'Data kendaraan ini akan dihapus permanen.',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#f3b61f',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+      }).then(result => {
+        if (result.isConfirmed) {
+          // Tampilkan loading
+          Swal.fire({
+            title: 'Menghapus...',
+            text: 'Mohon tunggu',
+            allowOutsideClick: false,
+            didOpen: () => {
+              Swal.showLoading();
+            }
+          });
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('../partials/footer') %>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success')) {
+    Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data kendaraan berhasil disimpan.', confirmButtonColor: '#f3b61f', timer: 2000, showConfirmButton: false });
+  } else if (params.get('error')) {
+    Swal.fire({ icon: 'error', title: 'Gagal', text: decodeURIComponent(params.get('error')), confirmButtonColor: '#f3b61f' });
+  }
+</script>

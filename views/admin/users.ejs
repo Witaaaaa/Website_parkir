@@ -1,0 +1,329 @@
+<%- include('../partials/header', { user, activePage: 'users' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-people-fill me-2" style="color:#f3b61f;"></i>Manajemen User</h4>
+  <button class="btn text-dark fw-semibold" style="background-color:#f3b61f;" data-bs-toggle="modal" data-bs-target="#modalTambahUser">
+    <i class="bi bi-plus-lg me-1"></i>Tambah User
+  </button>
+</div>
+
+<!-- Filter -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-3">
+    <form method="GET" action="/admin/users" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1" style="font-size:0.9rem;">Role</label>
+        <select name="role" class="form-select form-select-sm">
+          <option value="">Semua Role</option>
+          <option value="admin" <%= filter_role === 'admin' ? 'selected' : '' %>>Admin</option>
+          <option value="petugas" <%= filter_role === 'petugas' ? 'selected' : '' %>>Petugas</option>
+          <option value="owner" <%= filter_role === 'owner' ? 'selected' : '' %>>Owner</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1" style="font-size:0.9rem;">Status</label>
+        <select name="status_aktif" class="form-select form-select-sm">
+          <option value="">Semua Status</option>
+          <option value="1" <%= filter_status === '1' ? 'selected' : '' %>>Aktif</option>
+          <option value="0" <%= filter_status === '0' ? 'selected' : '' %>>Nonaktif</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold mb-1" style="font-size:0.9rem;">Area</label>
+        <select name="id_area" class="form-select form-select-sm">
+          <option value="">Semua Area</option>
+          <% area.forEach(a => { %>
+            <option value="<%= a.id_area %>" <%= filter_area == a.id_area ? 'selected' : '' %>>
+              <%= a.nama_area %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-sm fw-semibold text-dark flex-grow-1" style="background-color:#f3b61f;">
+          <i class="bi bi-funnel-fill me-1"></i>Filter
+        </button>
+        <a href="/admin/users" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-x-circle"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm border-0">
+  <div class="card-body p-0">
+    <table class="table table-hover align-middle mb-0">
+      <thead style="background-color:#1a1a1a; color:#f3b61f;">
+        <tr>
+          <th class="ps-3" style="width:50px;">No</th>
+          <th>Nama Lengkap</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Area Bertugas</th>
+          <th>Status</th>
+          <th class="text-center" style="width:120px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (data && data.length > 0) { %>
+          <% data.forEach((u, i) => { %>
+            <tr>
+              <td class="ps-3"><%= i + 1 %></td>
+              <td><%= u.nama_lengkap %></td>
+              <td><i class="bi bi-person-circle me-1 text-secondary"></i><%= u.username %></td>
+              <td>
+                <span class="badge rounded-pill <%= u.role === 'admin' ? 'bg-danger' : u.role === 'owner' ? 'bg-success' : 'bg-primary' %>">
+                  <%= u.role.charAt(0).toUpperCase() + u.role.slice(1) %>
+                </span>
+              </td>
+              <td>
+                <% if (u.role === 'petugas' && u.nama_area) { %>
+                  <span class="badge" style="background-color:#f3b61f;color:#1a1a1a;">
+                    <i class="bi bi-geo-alt-fill me-1"></i><%= u.nama_area %>
+                  </span>
+                <% } else { %>
+                  <span class="text-muted">—</span>
+                <% } %>
+              </td>
+              <td>
+                <span class="badge <%= u.status_aktif ? 'bg-success' : 'bg-secondary' %>">
+                  <%= u.status_aktif ? 'Aktif' : 'Nonaktif' %>
+                </span>
+              </td>
+              <td class="text-center">
+                <button class="btn btn-sm btn-outline-warning me-1 btn-edit-user"
+                  data-bs-toggle="modal" data-bs-target="#modalEditUser"
+                  data-id="<%= u.id_user %>"
+                  data-nama="<%= u.nama_lengkap %>"
+                  data-username="<%= u.username %>"
+                  data-role="<%= u.role %>"
+                  data-area="<%= u.id_area || '' %>"
+                  data-status="<%= u.status_aktif %>">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+                <form action="/admin/users/<%= u.id_user %>/delete" method="POST" class="d-inline">
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-hapus">
+                    <i class="bi bi-trash-fill"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">Belum ada data user.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal Tambah User -->
+<div class="modal fade" id="modalTambahUser" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-person-plus-fill me-2"></i>Tambah User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form action="/admin/users" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nama Lengkap</label>
+            <input type="text" name="nama_lengkap" class="form-control" placeholder="Nama lengkap" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <input type="text" name="username" id="tambahUsername" class="form-control" maxlength="10" placeholder="Maks. 10 karakter" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Password</label>
+            <input type="password" name="password" id="tambahPassword" class="form-control" maxlength="20" placeholder="Maks. 20 karakter" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Role</label>
+            <select name="role" id="tambahRole" class="form-select" required onchange="toggleAreaTambah(this.value)">
+              <option value="" disabled selected>Pilih role...</option>
+              <option value="admin">Admin</option>
+              <option value="petugas">Petugas</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+          <div class="mb-3 d-none" id="tambahAreaWrapper">
+            <label class="form-label fw-semibold">Area Bertugas</label>
+            <select name="id_area" id="tambahArea" class="form-select">
+              <option value="">-- Pilih Area --</option>
+              <% area.forEach(a => { %>
+                <option value="<%= a.id_area %>"><%= a.nama_area %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edit User -->
+<div class="modal fade" id="modalEditUser" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header" style="background-color:#f3b61f;">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-pencil-square me-2"></i>Edit User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditUser" action="" method="POST">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nama Lengkap</label>
+            <input type="text" name="nama_lengkap" id="editNama" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <input type="text" name="username" id="editUsername" class="form-control" maxlength="10" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Password Baru <span class="text-muted fw-normal">(kosongkan jika tidak diubah)</span></label>
+            <input type="password" name="password" id="editPassword" class="form-control" maxlength="20" placeholder="Maks. 20 karakter (opsional)">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Role</label>
+            <select name="role" id="editRole" class="form-select" required onchange="toggleAreaEdit(this.value)">
+              <option value="admin">Admin</option>
+              <option value="petugas">Petugas</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+          <div class="mb-3 d-none" id="editAreaWrapper">
+            <label class="form-label fw-semibold">Area Bertugas</label>
+            <select name="id_area" id="editArea" class="form-select">
+              <option value="">-- Pilih Area --</option>
+              <% area.forEach(a => { %>
+                <option value="<%= a.id_area %>"><%= a.nama_area %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Status</label>
+            <select name="status_aktif" id="editStatus" class="form-select">
+              <option value="1">Aktif</option>
+              <option value="0">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn text-dark fw-semibold" style="background-color:#f3b61f;">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function toggleAreaTambah(role) {
+    const wrapper = document.getElementById('tambahAreaWrapper');
+    const select  = document.getElementById('tambahArea');
+    if (role === 'petugas') {
+      wrapper.classList.remove('d-none');
+      select.required = true;
+    } else {
+      wrapper.classList.add('d-none');
+      select.required = false;
+    }
+  }
+
+  function toggleAreaEdit(role) {
+    const wrapper = document.getElementById('editAreaWrapper');
+    const select  = document.getElementById('editArea');
+    if (role === 'petugas') {
+      wrapper.classList.remove('d-none');
+      select.required = true;
+    } else {
+      wrapper.classList.add('d-none');
+      select.required = false;
+    }
+  }
+
+  // Populate modal edit
+  document.querySelectorAll('.btn-edit-user').forEach(btn => {
+    btn.addEventListener('click', function () {
+      document.getElementById('editNama').value     = this.dataset.nama;
+      document.getElementById('editUsername').value = this.dataset.username;
+      document.getElementById('editRole').value     = this.dataset.role;
+      document.getElementById('editArea').value     = this.dataset.area || '';
+      document.getElementById('editStatus').value   = this.dataset.status;
+      document.getElementById('formEditUser').action = '/admin/users/' + this.dataset.id + '/edit';
+      toggleAreaEdit(this.dataset.role);
+    });
+  });
+
+  // Validasi real-time karakter melebihi batas
+  ['tambahUsername', 'tambahPassword', 'editUsername', 'editPassword'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', function() {
+      if (this.value.length >= this.maxLength && this.maxLength > 0) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Karakter Melebihi Batas',
+          text: 'Maksimal ' + this.maxLength + ' karakter diperbolehkan.',
+          confirmButtonColor: '#f3b61f',
+          confirmButtonText: 'OK',
+          timer: 2000,
+          timerProgressBar: true
+        });
+        this.value = this.value.substring(0, this.maxLength);
+      }
+    });
+  });
+
+  // Konfirmasi hapus
+  document.querySelectorAll('.btn-hapus').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const form = this.closest('form');
+      Swal.fire({
+        title: 'Yakin?',
+        text: 'User ini akan dihapus permanen!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#f3b61f',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Ya, hapus!',
+        cancelButtonText: 'Batal'
+      }).then(result => {
+        if (result.isConfirmed) {
+          // Tampilkan loading
+          Swal.fire({
+            title: 'Menghapus...',
+            text: 'Mohon tunggu',
+            allowOutsideClick: false,
+            didOpen: () => {
+              Swal.showLoading();
+            }
+          });
+          form.submit();
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('../partials/footer') %>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success') === 'login') {
+    Swal.fire({ icon: 'success', title: 'Login Berhasil', text: 'Selamat datang, <%= user.username %>!', confirmButtonColor: '#f3b61f', timer: 2500, showConfirmButton: false });
+  } else if (params.get('success')) {
+    Swal.fire({ icon: 'success', title: 'Berhasil', text: 'Data berhasil disimpan.', confirmButtonColor: '#f3b61f', timer: 2000, showConfirmButton: false });
+  } else if (params.get('error')) {
+    Swal.fire({ icon: 'error', title: 'Gagal', text: decodeURIComponent(params.get('error')), confirmButtonColor: '#f3b61f' });
+  }
+</script>

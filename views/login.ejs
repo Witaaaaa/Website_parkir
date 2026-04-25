@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Parkir Wita</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      font-family: 'Segoe UI', sans-serif;
+      background: #f7f3e8;
+    }
+
+    /* ── Kiri ── */
+    .left-panel {
+      width: 45%;
+      background: linear-gradient(150deg, #1a1a1a 0%, #2a2a2a 55%, #3a3020 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .left-panel::before {
+      content: '';
+      position: absolute;
+      width: 320px; height: 320px;
+      border-radius: 50%;
+      background: rgba(210,170,50,0.07);
+      top: -90px; left: -90px;
+    }
+
+    .left-panel::after {
+      content: '';
+      position: absolute;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: rgba(210,170,50,0.06);
+      bottom: -50px; right: -50px;
+    }
+
+    .brand-icon {
+      width: 76px; height: 76px;
+      background: #d4a820;
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.2rem;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(212,168,32,0.3);
+      position: relative; z-index: 1;
+    }
+
+    .brand-name {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #fff;
+      position: relative; z-index: 1;
+    }
+
+    .brand-name span { color: #d4a820; }
+
+    .brand-tagline {
+      color: rgba(255,255,255,0.4);
+      font-size: 0.85rem;
+      margin-top: 6px;
+      position: relative; z-index: 1;
+    }
+
+    .feature-list {
+      margin-top: 36px;
+      list-style: none;
+      position: relative; z-index: 1;
+      width: 100%;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(255,255,255,0.55);
+      font-size: 0.87rem;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .feature-list li i { color: #d4a820; font-size: 1rem; flex-shrink: 0; }
+
+    /* ── Kanan ── */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+    }
+
+    .login-box { width: 100%; max-width: 380px; }
+
+    .login-box h2 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 6px;
+    }
+
+    .login-box p {
+      color: #999;
+      font-size: 0.88rem;
+      margin-bottom: 30px;
+    }
+
+    .form-group { margin-bottom: 18px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 7px;
+    }
+
+    .input-wrap { position: relative; }
+
+    .input-wrap i.icon-left {
+      position: absolute;
+      left: 13px; top: 50%;
+      transform: translateY(-50%);
+      color: #ccc;
+      font-size: 0.95rem;
+      pointer-events: none;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      padding: 11px 14px 11px 38px;
+      border: 1.5px solid #e8e0cc;
+      border-radius: 9px;
+      font-size: 0.93rem;
+      background: #fff;
+      color: #1a1a1a;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    .input-wrap input:focus {
+      border-color: #d4a820;
+      box-shadow: 0 0 0 3px rgba(212,168,32,0.15);
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 13px; top: 50%;
+      transform: translateY(-50%);
+      color: #ccc;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    .toggle-pw:hover { color: #999; }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background: #d4a820;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-login:hover {
+      background: #c09818;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(212,168,32,0.35);
+    }
+
+    .btn-login:active { transform: translateY(0); box-shadow: none; }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.76rem;
+      color: #bbb;
+    }
+
+    @media (max-width: 768px) {
+      .left-panel { display: none; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="left-panel">
+    <div class="brand-icon">🅿</div>
+    <div class="brand-name">Parkir <span>Wita</span></div>
+    <div class="brand-tagline">Sistem Manajemen Parkir Modern</div>
+    <ul class="feature-list">
+      <li><i class="bi bi-lightning-charge-fill"></i> Transaksi masuk & keluar cepat</li>
+      <li><i class="bi bi-shield-check"></i> Keamanan data terjamin</li>
+      <li><i class="bi bi-bar-chart-line-fill"></i> Laporan pendapatan real-time</li>
+      <li><i class="bi bi-credit-card-2-front-fill"></i> Pembayaran tunai & non-tunai</li>
+    </ul>
+  </div>
+
+  <div class="right-panel">
+    <div class="login-box">
+      <h2>Selamat Datang 👋</h2>
+      <p>Masuk ke sistem untuk melanjutkan.</p>
+
+      <form action="/login" method="POST" id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <div class="input-wrap">
+            <i class="bi bi-person-fill icon-left"></i>
+            <input type="text" id="username" name="username"
+              maxlength="10" placeholder="Masukkan username"
+              autocomplete="username" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock-fill icon-left"></i>
+            <input type="password" id="password" name="password"
+              maxlength="20" placeholder="Masukkan password"
+              autocomplete="current-password" required>
+            <i class="bi bi-eye-slash toggle-pw" id="togglePw"></i>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-login">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Masuk
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 16px;">
+        <a href="/forgot-password" style="color: #999; font-size: 0.88rem; text-decoration: none; transition: color 0.2s;">
+          <i class="bi bi-question-circle me-1"></i>Lupa Password?
+        </a>
+      </div>
+
+      <div class="footer-note">&copy; 2026 Parkir Wita &mdash; v1.0</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    document.getElementById('togglePw').addEventListener('click', function () {
+      const pw = document.getElementById('password');
+      const hidden = pw.type === 'password';
+      pw.type = hidden ? 'text' : 'password';
+      this.className = 'bi toggle-pw ' + (hidden ? 'bi-eye' : 'bi-eye-slash');
+    });
+
+    <% if (typeof error !== 'undefined' && error) { %>
+    Swal.fire({ icon: 'error', title: 'Login Gagal', text: 'Username atau password salah.', confirmButtonColor: '#d4a820', confirmButtonText: 'Coba Lagi' });
+    <% } %>
+
+    <% if (typeof logout !== 'undefined' && logout) { %>
+    Swal.fire({ icon: 'success', title: 'Logout Berhasil', text: 'Anda telah keluar dari sistem.', confirmButtonColor: '#d4a820', timer: 2000, showConfirmButton: false });
+    <% } %>
+
+    <% if (typeof reset !== 'undefined' && reset === 'success') { %>
+    Swal.fire({ icon: 'success', title: 'Password Berhasil Direset', text: 'Silakan login dengan password baru Anda.', confirmButtonColor: '#d4a820' });
+    <% } %>
+
+    document.getElementById('loginForm').addEventListener('submit', function (e) {
+      const u = document.getElementById('username').value.trim();
+      const p = document.getElementById('password').value.trim();
+      if (!u || !p) {
+        e.preventDefault();
+        Swal.fire({ icon: 'warning', title: 'Form Belum Lengkap', text: 'Username dan password wajib diisi.', confirmButtonColor: '#d4a820' });
+        return;
+      }
+      if (u.length > 10 || p.length > 20) {
+        e.preventDefault();
+        Swal.fire({ icon: 'warning', title: 'Karakter Melebihi Batas', text: 'Username maksimal 10 karakter, password maksimal 20 karakter.', confirmButtonColor: '#d4a820' });
+      }
+    });
+
+    const batas = { username: 10, password: 20 };
+    ['username', 'password'].forEach(function(id) {
+      document.getElementById(id).addEventListener('input', function () {
+        if (this.value.length >= batas[id]) {
+          this.value = this.value.substring(0, batas[id]);
+          Swal.fire({ icon: 'warning', title: 'Batas Karakter', text: 'Maksimal ' + batas[id] + ' karakter diperbolehkan.', confirmButtonColor: '#d4a820', timer: 2000, timerProgressBar: true, showConfirmButton: false });
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,152 @@
+:root {
+  --primary: #f3b61f;
+  --primary-dark: #d9a01a;
+  --sidebar-bg: #1a1a1a;
+  --bg: #ffffff;
+  --text: #212529;
+}
+
+body {
+  background-color: #f8f9fa;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--text);
+}
+
+/* Navbar */
+.navbar-top {
+  background-color: var(--primary);
+  border-bottom: 2px solid var(--primary-dark);
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+}
+
+.navbar-top .navbar-brand {
+  color: #1a1a1a;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.navbar-top .nav-user {
+  color: #1a1a1a;
+  font-weight: 500;
+}
+
+.navbar-top .btn-logout {
+  background-color: #1a1a1a;
+  color: var(--primary);
+  border: none;
+  font-weight: 600;
+  padding: 6px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.navbar-top .btn-logout:hover {
+  background-color: #333;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  min-height: calc(100vh - 56px);
+  background-color: var(--sidebar-bg);
+  flex-shrink: 0;
+}
+
+.sidebar .nav-link {
+  color: #cccccc;
+  padding: 10px 20px;
+  border-radius: 0;
+  font-size: 0.95rem;
+  transition: background 0.2s, color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+  background-color: var(--primary);
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+.sidebar-heading {
+  color: #888;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 16px 20px 6px;
+}
+
+/* Main Content */
+.main-content {
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 56px);
+}
+
+/* Cards */
+.card {
+  border-radius: 10px;
+}
+
+/* Tables */
+.table thead th {
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.3px;
+  border: none;
+}
+
+.table tbody tr:hover {
+  background-color: rgba(243, 182, 31, 0.08);
+}
+
+/* Buttons */
+.btn-primary-custom {
+  background-color: var(--primary);
+  color: #1a1a1a;
+  border: none;
+  font-weight: 600;
+  border-radius: 8px;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.btn-primary-custom:hover {
+  background-color: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+/* Badges */
+.badge-role-admin { background-color: #dc3545; }
+.badge-role-petugas { background-color: #0d6efd; }
+.badge-role-owner { background-color: #198754; }
+
+/* Form controls */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(243, 182, 31, 0.2);
+}
+
+/* Modal header */
+.modal-header-custom {
+  background-color: var(--primary);
+  color: #1a1a1a;
+}
+
+/* Footer */
+footer {
+  background-color: var(--sidebar-bg);
+  color: #888;
+  font-size: 0.85rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 200px;
+  }
+}

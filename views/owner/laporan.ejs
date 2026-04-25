@@ -1,0 +1,216 @@
+<%- include('../partials/header', { user, activePage: 'laporan' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-2" style="color:#f3b61f;"></i>Laporan Pendapatan</h4>
+  <button class="btn text-dark fw-semibold no-print" style="background-color:#f3b61f;" onclick="cetakLaporan()">
+    <i class="bi bi-printer-fill me-1"></i>Cetak / PDF
+  </button>
+</div>
+
+<!-- Preset Cepat -->
+<div class="mb-3 d-flex gap-2 flex-wrap no-print">
+  <a href="/owner/laporan?preset=hari_ini"
+    class="btn btn-sm fw-semibold <%= preset === 'hari_ini' ? 'text-dark' : 'btn-outline-secondary' %>"
+    style="<%= preset === 'hari_ini' ? 'background-color:#f3b61f;border-color:#f3b61f;' : '' %>">
+    Hari Ini
+  </a>
+  <a href="/owner/laporan?preset=minggu_ini"
+    class="btn btn-sm fw-semibold <%= preset === 'minggu_ini' ? 'text-dark' : 'btn-outline-secondary' %>"
+    style="<%= preset === 'minggu_ini' ? 'background-color:#f3b61f;border-color:#f3b61f;' : '' %>">
+    Minggu Ini
+  </a>
+  <a href="/owner/laporan?preset=bulan_ini"
+    class="btn btn-sm fw-semibold <%= preset === 'bulan_ini' ? 'text-dark' : 'btn-outline-secondary' %>"
+    style="<%= preset === 'bulan_ini' ? 'background-color:#f3b61f;border-color:#f3b61f;' : '' %>">
+    Bulan Ini
+  </a>
+  <a href="/owner/laporan" class="btn btn-sm btn-outline-secondary fw-semibold">Reset</a>
+</div>
+
+<!-- Filter -->
+<div class="card border-0 shadow-sm mb-4 no-print">
+  <div class="card-body">
+    <form method="GET" action="/owner/laporan" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Tanggal Mulai</label>
+        <input type="date" name="start_date" class="form-control" value="<%= start_date %>">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Tanggal Akhir</label>
+        <input type="date" name="end_date" class="form-control" value="<%= end_date %>">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Area</label>
+        <select name="id_area" class="form-select">
+          <option value="">Semua Area</option>
+          <% areaList.forEach(a => { %>
+            <option value="<%= a.id_area %>" <%= filter_area == a.id_area ? 'selected' : '' %>>
+              <%= a.nama_area %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Jenis Kendaraan</label>
+        <select name="jenis_kendaraan" class="form-select">
+          <option value="">Semua</option>
+          <option value="motor"   <%= filter_jenis === 'motor'   ? 'selected' : '' %>>Motor</option>
+          <option value="mobil"   <%= filter_jenis === 'mobil'   ? 'selected' : '' %>>Mobil</option>
+          <option value="lainnya" <%= filter_jenis === 'lainnya' ? 'selected' : '' %>>Lainnya</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold">Metode Bayar</label>
+        <select name="metode_pembayaran" class="form-select">
+          <option value="">Semua</option>
+          <option value="tunai"     <%= filter_metode === 'tunai'     ? 'selected' : '' %>>Tunai</option>
+          <option value="non-tunai" <%= filter_metode === 'non-tunai' ? 'selected' : '' %>>Non-Tunai</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-auto">
+        <button type="submit" class="btn fw-bold text-dark w-100" style="background-color:#f3b61f;">
+          <i class="bi bi-funnel-fill me-1"></i>Filter
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4 no-print">
+  <div class="col-6 col-md-4">
+    <div class="card border-0 shadow-sm h-100" style="background-color:#f3b61f;">
+      <div class="card-body">
+        <div class="text-uppercase fw-semibold" style="font-size:0.72rem;color:#1a1a1a;">Total Pendapatan</div>
+        <div class="fw-bold mt-1" style="font-size:1.3rem;color:#1a1a1a;">
+          Rp <%= Number(total_pendapatan).toLocaleString('id-ID') %>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-uppercase fw-semibold text-muted" style="font-size:0.72rem;">Total Transaksi</div>
+        <div class="fw-bold mt-1" style="font-size:1.3rem;"><%= total_transaksi %> kendaraan</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-uppercase fw-semibold text-muted" style="font-size:0.72rem;">Rata-rata / Hari</div>
+        <div class="fw-bold mt-1" style="font-size:1.3rem;">
+          Rp <%= Number(Math.round(rata_per_hari)).toLocaleString('id-ID') %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Header cetak (hanya muncul saat print) -->
+<div id="print-header" class="mb-3">
+  <h5 class="fw-bold">Laporan Pendapatan Parkir Wita</h5>
+  <% if (start_date && end_date) { %>
+    <p class="mb-0 text-muted" style="font-size:0.9rem;">
+      Periode: <%= new Date(start_date).toLocaleDateString('id-ID', {day:'2-digit',month:'long',year:'numeric'}) %>
+      — <%= new Date(end_date).toLocaleDateString('id-ID', {day:'2-digit',month:'long',year:'numeric'}) %>
+    </p>
+  <% } else { %>
+    <p class="mb-0 text-muted" style="font-size:0.9rem;">Periode: Hari ini</p>
+  <% } %>
+  <p class="mb-0 text-muted" style="font-size:0.9rem;">
+    Total Pendapatan: <strong>Rp <%= Number(total_pendapatan).toLocaleString('id-ID') %></strong>
+    &nbsp;|&nbsp; Total Transaksi: <strong><%= total_transaksi %></strong>
+  </p>
+  <hr>
+</div>
+
+<!-- Tabel -->
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead style="background-color:#1a1a1a;color:#f3b61f;">
+          <tr>
+            <th class="px-3 py-3" style="width:50px;">No</th>
+            <th class="py-3">Tanggal</th>
+            <th class="py-3">No Plat</th>
+            <th class="py-3">Jenis</th>
+            <th class="py-3">Area</th>
+            <th class="py-3">Durasi</th>
+            <th class="py-3">Metode</th>
+            <th class="py-3">Total Biaya</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (data && data.length > 0) { %>
+            <% data.forEach(function(row, i) { %>
+              <%
+                const durasi_jam = row.durasi_jam || 0;
+                const biaya = parseFloat(row.biaya_total) || 0;
+                const biayaStr = biaya === 0 ? 'Gratis' : 'Rp ' + biaya.toLocaleString('id-ID');
+                const tgl = row.waktu_keluar ? new Date(row.waktu_keluar).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }) : '-';
+              %>
+              <tr>
+                <td class="px-3"><%= i + 1 %></td>
+                <td><small><%= tgl %></small></td>
+                <td><strong><%= row.plat_nomor %></strong></td>
+                <td><%= row.jenis_kendaraan %></td>
+                <td><%= row.nama_area %></td>
+                <td><%= durasi_jam %> jam</td>
+                <td>
+                  <% if (row.metode_pembayaran === 'tunai') { %>
+                    <span class="badge bg-success"><i class="bi bi-cash me-1"></i>Tunai</span>
+                  <% } else { %>
+                    <span class="badge bg-info text-dark"><i class="bi bi-credit-card me-1"></i>Non-Tunai</span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (biaya === 0) { %>
+                    <span class="badge bg-success">Gratis</span>
+                  <% } else { %>
+                    <strong><%= biayaStr %></strong>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="8" class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-2 d-block mb-2"></i>Tidak ada data untuk filter ini
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('success') === 'login') {
+    Swal.fire({ icon: 'success', title: 'Login Berhasil', text: 'Selamat datang, <%= user.username %>!', confirmButtonColor: '#f3b61f', timer: 2500, showConfirmButton: false });
+  }
+
+  function cetakLaporan() {
+    window.print();
+  }
+</script>
+
+<style>
+  @media print {
+    .no-print, .navbar-top, .sidebar, .btn-area { display: none !important; }
+    .main-content { margin: 0 !important; padding: 0 !important; min-height: unset !important; }
+    .wrapper { display: block !important; }
+    body { background: #fff !important; }
+    .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+
+    /* Header cetak */
+    #print-header { display: block !important; }
+  }
+  #print-header { display: none; }
+</style>

@@ -1,0 +1,269 @@
+<%- include('../partials/header', { user, activePage: 'masuk' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-arrow-down-circle-fill me-2 text-warning"></i>Kendaraan Masuk</h4>
+  <% if (areaInfo) { %>
+    <div class="badge bg-dark fs-6 py-2 px-3">
+      <i class="bi bi-geo-alt-fill me-1"></i><%= areaInfo.nama_area %>
+      <span class="ms-2">
+        <i class="bi bi-car-front-fill me-1"></i>
+        <span class="<%= areaInfo.terisi >= areaInfo.kapasitas ? 'text-danger' : 'text-success' %>">
+          <%= areaInfo.terisi %>/<%= areaInfo.kapasitas %>
+        </span>
+      </span>
+    </div>
+  <% } %>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-6">
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <form action="/petugas/masuk" method="POST" id="formMasuk">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">No. Plat Kendaraan</label>
+            <input type="text" name="plat_nomor" id="plat_nomor" class="form-control text-uppercase"
+              placeholder="Contoh: B1234ABC" required
+              minlength="3" maxlength="15"
+              oninput="this.value=this.value.toUpperCase(); validasiPlatNomor(this); cekKendaraan(this.value)">
+            <div class="form-text">
+              <i class="bi bi-info-circle me-1"></i>Tanpa spasi (min 3, maks 15 karakter). Contoh: B1234ABC
+            </div>
+            <div id="alert-plat" class="alert alert-danger d-none mt-2 py-2 px-3" style="font-size:0.9rem;">
+              <i class="bi bi-exclamation-triangle-fill me-1"></i>
+              <span id="alert-plat-text"></span>
+            </div>
+            <div id="info-kendaraan" class="mt-2 d-none">
+              <span class="badge bg-success" id="badge-terdaftar">
+                <i class="bi bi-check-circle-fill me-1"></i>Kendaraan terdaftar
+              </span>
+              <span class="badge bg-info text-dark d-none" id="badge-baru">
+                <i class="bi bi-plus-circle-fill me-1"></i>Kendaraan baru &mdash; akan didaftarkan otomatis
+              </span>
+              <span id="info-pemilik" class="ms-1 text-muted" style="font-size:0.85rem;"></span>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Jenis Kendaraan</label>
+            <select name="jenis_kendaraan" id="jenis_kendaraan" class="form-select" required onchange="updateTarif()">
+              <option value="">-- Pilih Jenis --</option>
+              <% tarif.forEach(t => { %>
+                <option value="<%= t.jenis_kendaraan %>"
+                  data-id="<%= t.id_tarif %>"
+                  data-nama="<%= t.nama_tarif %>"
+                  data-nominal="<%= t.tarif_per_jam %>">
+                  <%= t.nama_tarif %> (<%= t.jenis_kendaraan %>)
+                </option>
+              <% }) %>
+            </select>
+            <div id="info-jenis-terkunci" class="form-text text-success d-none">
+              <i class="bi bi-lock-fill me-1"></i>Terisi otomatis dari data terdaftar.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Area Parkir</label>
+            <input type="text" class="form-control" value="<%= user.nama_area || 'Tidak ada area' %>" disabled readonly>
+            <input type="hidden" name="id_area" value="<%= user.id_area || '' %>">
+            <% if (areaInfo) { %>
+              <div class="form-text">
+                <i class="bi bi-info-circle me-1"></i>
+                Kapasitas: <strong><%= areaInfo.terisi %> / <%= areaInfo.kapasitas %></strong>
+                <% if (areaInfo.terisi >= areaInfo.kapasitas) { %>
+                  <span class="text-danger ms-1">(Penuh)</span>
+                <% } else { %>
+                  <span class="text-success ms-1">(<%= areaInfo.kapasitas - areaInfo.terisi %> slot tersisa)</span>
+                <% } %>
+              </div>
+            <% } else { %>
+              <div class="form-text text-danger">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>Anda belum ditugaskan ke area parkir
+              </div>
+            <% } %>
+          </div>
+
+          <input type="hidden" name="id_tarif" id="id_tarif">
+          <input type="hidden" name="jenis_kendaraan_hidden" id="jenis_kendaraan_hidden">
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Warna <span class="text-muted fw-normal">(opsional)</span></label>
+              <input type="text" name="warna" id="warna" class="form-control" placeholder="Contoh: Hitam">
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Nama Pemilik <span class="text-muted fw-normal">(opsional)</span></label>
+              <input type="text" name="pemilik" id="pemilik" class="form-control" placeholder="Contoh: Budi">
+            </div>
+          </div>
+
+          <div id="info-tarif" class="alert alert-warning d-none mb-3">
+            <i class="bi bi-info-circle me-1"></i>Tarif: <strong id="tarif-nominal">-</strong> / jam
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-warning fw-bold text-dark" onclick="return validasiForm()">
+              <i class="bi bi-check-circle me-1"></i>Catat Masuk
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Validasi real-time untuk plat nomor
+  function validasiPlatNomor(input) {
+    const plat = input.value.trim();
+    const alertBox = document.getElementById('alert-plat');
+    const alertText = document.getElementById('alert-plat-text');
+    const submitBtn = document.querySelector('button[type="submit"]');
+    
+    // Hapus spasi untuk validasi panjang
+    const platNoSpace = plat.replace(/\s+/g, '');
+    
+    if (plat.length === 0) {
+      alertBox.classList.add('d-none');
+      input.classList.remove('is-invalid');
+      submitBtn.disabled = false;
+      return;
+    }
+    
+    // Cek jika ada spasi
+    if (plat.includes(' ')) {
+      alertText.textContent = 'Plat nomor tidak boleh mengandung spasi. Contoh: B1234ABC';
+      alertBox.classList.remove('d-none');
+      input.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Cek minimal karakter
+    if (platNoSpace.length > 0 && platNoSpace.length < 3) {
+      alertText.textContent = 'Plat nomor minimal 3 karakter';
+      alertBox.classList.remove('d-none');
+      input.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Cek maksimal karakter
+    if (platNoSpace.length > 15) {
+      alertText.textContent = 'Plat nomor maksimal 15 karakter';
+      alertBox.classList.remove('d-none');
+      input.classList.add('is-invalid');
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Valid
+    alertBox.classList.add('d-none');
+    input.classList.remove('is-invalid');
+    submitBtn.disabled = false;
+  }
+
+  function updateTarif() {
+    const sel = document.getElementById('jenis_kendaraan');
+    const opt = sel.options[sel.selectedIndex];
+    const id = opt.getAttribute('data-id');
+    const nominal = opt.getAttribute('data-nominal');
+    const nama = opt.getAttribute('data-nama');
+    document.getElementById('id_tarif').value = id || '';
+    document.getElementById('jenis_kendaraan_hidden').value = sel.value || '';
+    const box = document.getElementById('info-tarif');
+    if (id) {
+      document.getElementById('tarif-nominal').textContent = nama + ' - Rp ' + parseInt(nominal).toLocaleString('id-ID');
+      box.classList.remove('d-none');
+    } else {
+      box.classList.add('d-none');
+    }
+  }
+
+  // Cek kendaraan terdaftar — hanya untuk autofill jenis kendaraan & info
+  let cekTimeout;
+  function cekKendaraan(plat) {
+    clearTimeout(cekTimeout);
+    if (plat.length < 4) {
+      document.getElementById('info-kendaraan').classList.add('d-none');
+      document.getElementById('badge-terdaftar').classList.remove('d-none');
+      document.getElementById('badge-baru').classList.add('d-none');
+      document.getElementById('warna').disabled   = false;
+      document.getElementById('pemilik').disabled = false;
+      return;
+    }
+    cekTimeout = setTimeout(async () => {
+      try {
+        const res  = await fetch('/petugas/cek-kendaraan?plat=' + encodeURIComponent(plat));
+        const data = await res.json();
+        const infoEl  = document.getElementById('info-kendaraan');
+        const jenisEl = document.getElementById('jenis_kendaraan');
+
+        const badgeTerdaftar = document.getElementById('badge-terdaftar');
+        const badgeBaru      = document.getElementById('badge-baru');
+
+        if (data.terdaftar) {
+          infoEl.classList.remove('d-none');
+          badgeTerdaftar.classList.remove('d-none');
+          badgeBaru.classList.add('d-none');
+          document.getElementById('info-pemilik').textContent = data.pemilik ? '(' + data.pemilik + ')' : '';
+
+          // Autofill warna & pemilik, lalu disable agar tidak bisa diubah
+          document.getElementById('warna').value   = data.warna   || '';
+          document.getElementById('pemilik').value = data.pemilik || '';
+          document.getElementById('warna').disabled   = true;
+          document.getElementById('pemilik').disabled = true;
+
+          // Autofill jenis kendaraan dan kunci
+          if (data.jenis_kendaraan) {
+            jenisEl.value = data.jenis_kendaraan;
+            jenisEl.disabled = true;
+            document.getElementById('info-jenis-terkunci').classList.remove('d-none');
+            updateTarif();
+          }
+        } else {
+          // Kendaraan belum terdaftar — tampilkan badge baru, biarkan user pilih jenis
+          infoEl.classList.remove('d-none');
+          badgeTerdaftar.classList.add('d-none');
+          badgeBaru.classList.remove('d-none');
+          document.getElementById('info-pemilik').textContent = '';
+          document.getElementById('warna').value   = '';
+          document.getElementById('pemilik').value = '';
+          document.getElementById('warna').disabled   = false;
+          document.getElementById('pemilik').disabled = false;
+          jenisEl.disabled = false;
+          document.getElementById('info-jenis-terkunci').classList.add('d-none');
+        }
+      } catch(e) {}
+    }, 500);
+  }
+
+  // Validasi sebelum submit: pastikan id_tarif terisi
+  function validasiForm() {
+    const idTarif = document.getElementById('id_tarif').value;
+    const plat    = document.getElementById('plat_nomor').value.trim();
+    
+    if (!plat) {
+      Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'No. plat kendaraan wajib diisi.', confirmButtonColor: '#f3b61f' });
+      return false;
+    }
+    if (!idTarif) {
+      Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Pilih jenis kendaraan terlebih dahulu.', confirmButtonColor: '#f3b61f' });
+      return false;
+    }
+    
+    return true;
+  }
+</script>
+
+<%- include('../partials/footer') %>
+
+<script>
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('success') === 'login') {
+    Swal.fire({ icon: 'success', title: 'Login Berhasil', text: 'Selamat datang, <%= user.username %>!', confirmButtonColor: '#f3b61f', timer: 2500, showConfirmButton: false });
+  } else if (p.get('success')) {
+    Swal.fire({ icon: 'success', title: 'Berhasil', text: decodeURIComponent(p.get('success')), timer: 2500, showConfirmButton: false });
+  }
+  if (p.get('error')) Swal.fire({ icon: 'error', title: 'Gagal', text: decodeURIComponent(p.get('error')) });
+</script>

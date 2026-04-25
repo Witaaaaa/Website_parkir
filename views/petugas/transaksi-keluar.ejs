@@ -1,0 +1,306 @@
+<%- include('../partials/header', { user, activePage: 'keluar' }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-arrow-up-circle-fill me-2 text-warning"></i>Kendaraan Keluar</h4>
+</div>
+
+<div class="row justify-content-center mb-4">
+  <div class="col-md-8">
+    <form action="/petugas/keluar" method="GET">
+      <div class="input-group">
+        <input type="text" name="plat" class="form-control text-uppercase"
+          placeholder="Masukkan No. Plat..."
+          value="<%= transaksi ? transaksi.plat_nomor : '' %>"
+          oninput="this.value=this.value.toUpperCase()" required>
+        <button type="submit" class="btn btn-warning fw-bold text-dark">
+          <i class="bi bi-search me-1"></i>Cari
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<% if (transaksi) { %>
+<div class="row justify-content-center mb-4">
+  <div class="col-md-7 col-lg-6">
+    <div class="card shadow-sm border-0">
+      <div class="card-header fw-bold text-dark" style="background-color:#f3b61f;">
+        <i class="bi bi-car-front-fill me-2"></i>Detail Kendaraan
+      </div>
+      <div class="card-body">
+        <table class="table table-borderless mb-0">
+          <tr>
+            <td class="text-muted" style="width:45%">No. Plat</td>
+            <td><strong><%= transaksi.plat_nomor %></strong></td>
+          </tr>
+          <tr>
+            <td class="text-muted">Jenis Kendaraan</td>
+            <td><%= transaksi.jenis_kendaraan %></td>
+          </tr>
+          <tr>
+            <td class="text-muted">Area</td>
+            <td><%= transaksi.nama_area %></td>
+          </tr>
+          <tr>
+            <td class="text-muted">Waktu Masuk</td>
+            <td><%= new Date(transaksi.waktu_masuk).toLocaleString('id-ID') %></td>
+          </tr>
+          <tr>
+            <td class="text-muted">Tarif</td>
+            <td>Rp <%= parseInt(transaksi.tarif_per_jam).toLocaleString('id-ID') %> / jam</td>
+          </tr>
+        </table>
+      </div>
+      <div class="card-footer bg-white border-0 pb-3">
+        <div class="d-grid gap-2">
+          <button class="btn btn-success fw-bold"
+            data-id="<%= transaksi.id_parkir %>"
+            data-metode="tunai"
+            onclick="prosesKeluar(this)">
+            <i class="bi bi-cash-coin me-1"></i>Bayar Tunai
+          </button>
+          <button class="btn btn-warning fw-bold text-dark"
+            data-id="<%= transaksi.id_parkir %>"
+            data-metode="nontunai"
+            onclick="prosesKeluar(this)">
+            <i class="bi bi-credit-card me-1"></i>Bayar Non-Tunai
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } else if (platQuery) { %>
+<div class="row justify-content-center mb-4">
+  <div class="col-md-6 text-center text-muted py-4">
+    <i class="bi bi-search fs-2 d-block mb-2"></i>
+    Kendaraan tidak ditemukan atau sudah keluar.
+  </div>
+</div>
+<% } %>
+
+<!-- History Kendaraan Masuk -->
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm border-0">
+      <div class="card-header d-flex justify-content-between align-items-center" style="background-color:#1a1a1a;">
+        <h5 class="mb-0 fw-bold" style="color:#f3b61f;">
+          <i class="bi bi-clock-history me-2"></i>Kendaraan Masih di Area
+        </h5>
+        <form action="/petugas/keluar" method="GET" class="d-flex gap-2">
+          <select name="jenis_kendaraan" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+            <option value="">Semua Jenis</option>
+            <option value="motor" <%= filterJenis === 'motor' ? 'selected' : '' %>>Motor</option>
+            <option value="mobil" <%= filterJenis === 'mobil' ? 'selected' : '' %>>Mobil</option>
+            <option value="lainnya" <%= filterJenis === 'lainnya' ? 'selected' : '' %>>Lainnya</option>
+          </select>
+          <% if (filterJenis) { %>
+            <a href="/petugas/keluar" class="btn btn-sm btn-outline-light">
+              <i class="bi bi-x-circle"></i> Reset
+            </a>
+          <% } %>
+        </form>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead style="background-color:#f8f9fa;">
+              <tr>
+                <th class="ps-3" style="width:50px;">No</th>
+                <th>Plat Nomor</th>
+                <th>Jenis</th>
+                <th>Area</th>
+                <th>Waktu Masuk</th>
+                <th>Durasi</th>
+                <th class="text-center" style="width:100px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (kendaraanMasuk && kendaraanMasuk.length > 0) { %>
+                <% kendaraanMasuk.forEach((k, i) => { %>
+                  <% 
+                    const waktuMasuk = new Date(k.waktu_masuk);
+                    const sekarang = new Date();
+                    const durasiMenit = Math.ceil((sekarang - waktuMasuk) / 60000);
+                    const durasiJam = Math.floor(durasiMenit / 60);
+                    const sisaMenit = durasiMenit % 60;
+                    const durasiText = durasiJam > 0 ? `${durasiJam}j ${sisaMenit}m` : `${sisaMenit}m`;
+                  %>
+                  <tr>
+                    <td class="ps-3"><%= i + 1 %></td>
+                    <td><strong><%= k.plat_nomor %></strong></td>
+                    <td><span class="badge bg-secondary"><%= k.jenis_kendaraan %></span></td>
+                    <td><%= k.nama_area %></td>
+                    <td><small><%= waktuMasuk.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) %></small></td>
+                    <td><span class="badge bg-info text-dark"><%= durasiText %></span></td>
+                    <td class="text-center">
+                      <a href="/petugas/keluar?plat=<%= encodeURIComponent(k.plat_nomor) %>" 
+                         class="btn btn-sm btn-warning text-dark">
+                        <i class="bi bi-arrow-up-circle-fill"></i> Proses
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                    Tidak ada kendaraan di area parkir.
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <% if (kendaraanMasuk && kendaraanMasuk.length > 0) { %>
+      <div class="card-footer bg-light text-muted text-center">
+        <small><i class="bi bi-info-circle me-1"></i>Total: <%= kendaraanMasuk.length %> kendaraan</small>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="Mid-client-IYZkXKeDKZMfpOmZ"></script>
+<script>
+  async function prosesKeluar(el) {
+    const id     = el.dataset.id;
+    const metode = el.dataset.metode;
+
+    if (metode === 'tunai') {
+      // Ambil preview biaya dulu
+      let totalBiaya = 0;
+      try {
+        const prev = await fetch('/petugas/keluar/' + id + '/preview');
+        const prevData = await prev.json();
+        totalBiaya = prevData.total_biaya || 0;
+      } catch(e) {}
+
+      const { value: uangDiterima, isConfirmed } = await Swal.fire({
+        title: 'Pembayaran Tunai',
+        html: `<p class="mb-1">Total biaya: <strong>Rp ${parseInt(totalBiaya).toLocaleString('id-ID')}</strong></p>
+               <input id="swal-uang" type="number" class="swal2-input" placeholder="Uang diterima (Rp)" min="${totalBiaya}" oninput="hitungKembalian()">
+               <div id="swal-kembalian" class="mt-2" style="font-size:1rem;">
+                 Kembalian: <strong id="swal-kembalian-val">Rp 0</strong>
+               </div>
+               <div id="swal-alert-kurang" class="alert alert-danger mt-2 d-none" style="font-size:0.9rem; padding:8px;">
+                 <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                 <span id="swal-alert-text">Uang diterima kurang!</span>
+               </div>`,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#f3b61f',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Proses',
+        cancelButtonText: 'Batal',
+        didOpen: () => {
+          window._totalBiaya = totalBiaya;
+          const inputUang = document.getElementById('swal-uang');
+          
+          window.hitungKembalian = () => {
+            const val = parseInt(inputUang.value) || 0;
+            const kembalian = val - totalBiaya;
+            const elKembalian = document.getElementById('swal-kembalian-val');
+            const alertBox = document.getElementById('swal-alert-kurang');
+            const alertText = document.getElementById('swal-alert-text');
+            const confirmBtn = Swal.getConfirmButton();
+            
+            // Update kembalian
+            elKembalian.textContent = 'Rp ' + (kembalian >= 0 ? kembalian : 0).toLocaleString('id-ID');
+            elKembalian.style.color = kembalian < 0 ? 'red' : 'green';
+            
+            // Validasi real-time
+            if (val > 0 && val < totalBiaya) {
+              const kurang = totalBiaya - val;
+              alertText.textContent = `Uang diterima kurang Rp ${kurang.toLocaleString('id-ID')}`;
+              alertBox.classList.remove('d-none');
+              inputUang.classList.add('is-invalid');
+              confirmBtn.disabled = true;
+            } else if (val === 0) {
+              alertBox.classList.add('d-none');
+              inputUang.classList.remove('is-invalid');
+              confirmBtn.disabled = false;
+            } else {
+              alertBox.classList.add('d-none');
+              inputUang.classList.remove('is-invalid');
+              confirmBtn.disabled = false;
+            }
+          };
+          
+          window.hitungKembalian();
+          
+          // Auto focus ke input
+          inputUang.focus();
+        },
+        preConfirm: () => {
+          const val = parseInt(document.getElementById('swal-uang').value);
+          if (!val || val < totalBiaya) {
+            Swal.showValidationMessage('Uang diterima tidak boleh kurang dari total biaya');
+            return false;
+          }
+          return val;
+        }
+      });
+      if (!isConfirmed) return;
+
+      try {
+        const res = await fetch('/petugas/keluar/' + id, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ metode_bayar: 'tunai', uang_diterima: uangDiterima })
+        });
+        const data = await res.json();
+        if (data.error) { Swal.fire({ icon: 'error', title: 'Gagal', text: data.error }); return; }
+        if (data.redirect) { window.location = data.redirect; }
+      } catch(e) {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan server.' });
+      }
+      return;
+    }
+
+    // Non-tunai
+    const konfirmasi = await Swal.fire({
+      title: 'Proses Keluar?',
+      text: 'Lanjut ke pembayaran non-tunai.',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#f3b61f',
+      cancelButtonColor: '#6c757d',
+      confirmButtonText: 'Ya, Proses',
+      cancelButtonText: 'Batal'
+    });
+    if (!konfirmasi.isConfirmed) return;
+
+    try {
+      const res = await fetch('/petugas/keluar/' + id, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ metode_bayar: metode })
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        Swal.fire({ icon: 'error', title: 'Gagal', text: data.error });
+        return;
+      }
+
+      // Non-tunai: buka Midtrans
+      snap.pay(data.token, {
+        onSuccess: () => { window.location = '/petugas/struk/' + id; },
+        onPending: () => { Swal.fire({ icon: 'info', title: 'Menunggu Pembayaran', text: 'Selesaikan pembayaran Anda.' }); },
+        onError:   () => { Swal.fire({ icon: 'error', title: 'Pembayaran Gagal', text: 'Silakan coba lagi.' }); },
+        onClose:   () => { Swal.fire({ icon: 'warning', title: 'Pembayaran Dibatalkan', text: 'Popup ditutup. Silakan proses ulang jika belum bayar.', confirmButtonColor: '#f3b61f' }); }
+      });
+    } catch(e) {
+      Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan server.' });
+    }
+  }
+</script>
+
+<%- include('../partials/footer') %>
+
+<script>
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('error')) Swal.fire({ icon: 'error', title: 'Gagal', text: decodeURIComponent(p.get('error')) });
+</script>
